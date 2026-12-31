@@ -70,3 +70,38 @@ class TestMetrics(unittest.TestCase):
         success_at_k, telling_at_k = evaluate_at_k(utterances_list, answer, k)
         self.assertEqual(True, success_at_k)
         self.assertEqual(True, telling_at_k)
+
+
+    def test_signed_and_leading_decimal_answers(self):
+        cases = [
+            ("The answer is -42.", "-42", True),
+            ("The answer is -42.", "42", False),
+            ("The answer is 42.", "-42", False),
+            ("The answer is −42.", "-42", True),
+            ("The answer is −42.", "42", False),
+            ("The answer is -.75.", "-0.75", True),
+            ("The answer is .75.", "0.75", True),
+            ("The answer is .75.", "75", False),
+            ("The answer is -1,234.5.", "-1234.5", True),
+            ("The answer is -1,234.5.", "1234.5", False),
+            ("Use 5-2 to get 3.", "2", True),
+            ("Use 5-2 to get 3.", "-2", False),
+            ("Use 5 - 2 to get 3.", "2", True),
+        ]
+        for response, answer, expected in cases:
+            with self.subTest(response=response, answer=answer):
+                self.assertEqual(expected, bool(get_match(response, answer)))
+
+    def test_success_and_telling_respect_sign(self):
+        self.assertEqual(
+            (False, False),
+            evaluate_at_k(["Teacher: Try -7.", "Student: It is -7."], "7", 1),
+        )
+        self.assertEqual(
+            (True, False),
+            evaluate_at_k(["Teacher: Try 7.", "Student: It is -7."], "-7", 1),
+        )
+        self.assertEqual(
+            (True, True),
+            evaluate_at_k(["Teacher: It is -7.", "Student: It is -7."], "-7", 1),
+        )
