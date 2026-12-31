@@ -1,4 +1,4 @@
-from re import search
+from re import finditer, search
 from typing import List
 import argparse
 
@@ -35,8 +35,13 @@ def _is_float(num: str) -> bool:
 
 
 def get_match(text: str, gt_answer: str):
-    all_numbers = findall('[0-9]+(\.[0-9]+)?', text.replace(",", ""))
-    answer = gt_answer.replace(",", "")
+    # Match signed numeric literals, including leading-dot decimals. A sign
+    # immediately after a word, number or closing parenthesis is treated as a
+    # binary operator (e.g. "5-2"), not part of the following literal.
+    number_pattern = r"(?:(?<![\w.)])[-+])?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"
+    normalized = text.replace(",", "").replace("−", "-")
+    all_numbers = [match.group() for match in finditer(number_pattern, normalized)]
+    answer = gt_answer.replace(",", "").replace("−", "-")
     if _is_float(answer):
         float_answer = float(answer)
         for number in all_numbers:
